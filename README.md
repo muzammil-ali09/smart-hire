@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # SmartHire – AI-Powered Recruitment Management System
 
 SmartHire is a production-ready **MERN Stack** modular monolith recruitment management system featuring strict RBAC across five roles, rotating HttpOnly refresh-token authentication, private S3/Cloudflare R2 CV storage with magic-byte validation, UTC/IANA timezone interview scheduling with conflict detection, immutable application stage history, cross-cutting audit logging, and **Google Gemini AI** resume parsing and explainable job matching (strictly advisory, human-in-the-loop).
@@ -175,3 +176,6 @@ npm run build
 
 - **Model Default Update:** `GEMINI_MODEL` defaults to `gemini-3.8-flash` (instead of `gemini-2.5-flash` from the initial draft) because `gemini-2.5-*` is deprecated. Override anytime via `GEMINI_MODEL`.
 - **Deferred Post-MVP:** Advanced analytics (time-to-hire cohorts, source attribution, exports), automated stage-change/interview reminder emails, WebSocket push notifications, calendar sync/ICS feeds, SSO/OAuth, multi-tenant org isolation.
+=======
+# SmartHire
+>>>>>>> 92fbe4d727f121966e0bb5470b6a8d731578692d
