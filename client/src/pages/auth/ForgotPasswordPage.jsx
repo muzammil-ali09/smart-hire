@@ -12,17 +12,24 @@ export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [errorDetails, setErrorDetails] = useState([]);
+  const [fieldErrors, setFieldErrors] = useState({});
   const [submitted, setSubmitted] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setErrorDetails([]);
+    setFieldErrors({});
     setLoading(true);
     try {
       await authApi.forgotPassword(email.trim());
       setSubmitted(true);
     } catch (err) {
-      setError(extractApiError(err).message);
+      const apiErr = extractApiError(err);
+      setError(apiErr.message);
+      setErrorDetails(apiErr.details || []);
+      setFieldErrors(apiErr.fieldErrors || {});
     } finally {
       setLoading(false);
     }
@@ -52,14 +59,18 @@ export default function ForgotPasswordPage() {
         </p>
       </div>
       <form onSubmit={handleSubmit} className="space-y-4">
-        <ErrorBanner message={error} />
+        <ErrorBanner message={error} details={errorDetails} />
         <Input
           label="Email address"
           name="email"
           type="email"
           required
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            if (fieldErrors.email) setFieldErrors((p) => ({ ...p, email: undefined }));
+          }}
+          error={fieldErrors.email}
         />
         <Button type="submit" loading={loading} className="w-full" size="lg">
           Send Reset Link

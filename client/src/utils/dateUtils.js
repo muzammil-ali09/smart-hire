@@ -11,12 +11,16 @@ export const formatDateTimeInTz = (isoString, timeZone = 'UTC', options = {}) =>
   const date = new Date(isoString);
   if (Number.isNaN(date.getTime())) return '—';
   try {
-    return new Intl.DateTimeFormat('en-US', {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-      timeZone,
-      ...options,
-    }).format(date);
+    return new Date(isoString).toLocaleString('en-PK', {
+    timeZone: 'Asia/Karachi',
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: true,
+  });;
   } catch {
     return date.toUTCString();
   }

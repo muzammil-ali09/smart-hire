@@ -55,14 +55,20 @@ export default function ManageJobsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, status]);
 
-  const runAction = async (id, fn, successTitle) => {
+  const runAction = async (id, fn, successTitle, actionType = 'save') => {
     setBusyId(id);
     try {
       await fn(id);
       dispatch(showToast({ type: 'success', title: successTitle }));
       load(page, q, status);
     } catch (err) {
-      dispatch(showToast({ type: 'error', title: 'Action failed', message: extractApiError(err).message }));
+      dispatch(
+        showToast({
+          type: 'error',
+          title: 'Action failed',
+          message: extractApiError(err, { action: actionType }).message,
+        })
+      );
     } finally {
       setBusyId(null);
     }
@@ -216,7 +222,7 @@ export default function ManageJobsPage() {
         loading={busyId === deleteTarget?.id}
         onConfirm={async () => {
           if (!deleteTarget) return;
-          await runAction(deleteTarget.id, jobsApi.remove, 'Draft job deleted');
+          await runAction(deleteTarget.id, jobsApi.remove, 'Draft job deleted', 'delete');
           setDeleteTarget(null);
         }}
         title="Delete draft job?"

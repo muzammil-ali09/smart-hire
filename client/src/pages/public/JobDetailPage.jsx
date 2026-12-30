@@ -24,6 +24,7 @@ export default function JobDetailPage() {
   const dispatch = useAppDispatch();
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
   const user = useAppSelector(selectCurrentUser);
+  const inDashboard = isAuthenticated && user;
 
   const [job, setJob] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -33,6 +34,8 @@ export default function JobDetailPage() {
   const [coverLetter, setCoverLetter] = useState('');
   const [applying, setApplying] = useState(false);
   const [applyError, setApplyError] = useState('');
+  const [applyErrorDetails, setApplyErrorDetails] = useState([]);
+  const [applyFieldErrors, setApplyFieldErrors] = useState({});
 
   useEffect(() => {
     let active = true;
@@ -57,6 +60,8 @@ export default function JobDetailPage() {
   const handleApply = async (e) => {
     e.preventDefault();
     setApplyError('');
+    setApplyErrorDetails([]);
+    setApplyFieldErrors({});
     setApplying(true);
     try {
       await applicationsApi.apply({
@@ -68,7 +73,10 @@ export default function JobDetailPage() {
       setCoverLetter('');
       navigate('/candidate/applications');
     } catch (err) {
-      setApplyError(extractApiError(err, 'Failed to submit application. Ensure your CV is uploaded in your profile.').message);
+      const apiErr = extractApiError(err, { action: 'save' });
+      setApplyError(apiErr.message);
+      setApplyErrorDetails(apiErr.details || []);
+      setApplyFieldErrors(apiErr.fieldErrors || {});
     } finally {
       setApplying(false);
     }
@@ -84,7 +92,7 @@ export default function JobDetailPage() {
 
   if (error || !job) {
     return (
-      <div className="max-w-3xl mx-auto px-4 py-16 space-y-4">
+      <div className={inDashboard ? 'max-w-3xl mx-auto py-8 space-y-4' : 'max-w-3xl mx-auto px-4 py-16 space-y-4'}>
         <ErrorBanner message={error || 'Job not found.'} />
         <Link to="/jobs">
           <Button variant="secondary" icon={ArrowLeft}>
@@ -100,7 +108,7 @@ export default function JobDetailPage() {
     : null;
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+    <div className={inDashboard ? 'max-w-5xl mx-auto space-y-6' : 'max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6'}>
       <Link to="/jobs" className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-indigo-600">
         <ArrowLeft className="w-4 h-4" />
         Back to Open Roles
@@ -201,7 +209,7 @@ export default function JobDetailPage() {
         }
       >
         <form id="apply-form" onSubmit={handleApply} className="space-y-4">
-          <ErrorBanner message={applyError} />
+          <ErrorBanner message={applyError} details={applyErrorDetails} />
           <p className="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-lg p-3">
             Make sure your latest resume is uploaded in{' '}
             <Link to="/candidate/profile" className="text-indigo-600 font-medium hover:underline">
@@ -214,8 +222,12 @@ export default function JobDetailPage() {
             name="coverLetter"
             rows={5}
             value={coverLetter}
-            onChange={(e) => setCoverLetter(e.target.value)}
+            onChange={(e) => {
+              setCoverLetter(e.target.value);
+              if (applyFieldErrors.coverLetter) setApplyFieldErrors((p) => ({ ...p, coverLetter: undefined }));
+            }}
             placeholder="Share why you're excited about this role..."
+            error={applyFieldErrors.coverLetter}
           />
         </form>
       </Modal>

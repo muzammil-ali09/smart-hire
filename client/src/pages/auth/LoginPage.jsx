@@ -4,7 +4,7 @@ import { useAppDispatch, useAppSelector } from '../../app/hooks';
 import { loginUser } from '../../features/auth/authThunks';
 import { clearAuthError } from '../../features/auth/authSlice';
 import { showToast } from '../../features/ui/uiSlice';
-import { getDashboardHome } from '../../utils/permissions';
+import { getSafePostLoginPath } from '../../utils/permissions';
 import Card from '../../components/common/Card';
 import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
@@ -15,6 +15,8 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const authError = useAppSelector((state) => state.auth.error);
+  const authErrorDetails = useAppSelector((state) => state.auth.errorDetails);
+  const authFieldErrors = useAppSelector((state) => state.auth.fieldErrors) || {};
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -30,8 +32,13 @@ export default function LoginPage() {
     if (loginUser.fulfilled.match(result)) {
       const user = result.payload.user;
       dispatch(showToast({ type: 'success', title: 'Welcome back', message: `Signed in as ${user.firstName}.` }));
-      const from = location.state?.from?.pathname;
-      navigate(from || getDashboardHome(user.role), { replace: true });
+      const fromLocation = location.state?.from;
+      const safePath = getSafePostLoginPath(user.role, fromLocation?.pathname);
+      const target =
+        fromLocation?.pathname && safePath === fromLocation.pathname && fromLocation?.search
+          ? `${safePath}${fromLocation.search}`
+          : safePath;
+      navigate(target, { replace: true });
     }
   };
 
@@ -43,7 +50,7 @@ export default function LoginPage() {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
-        <ErrorBanner message={authError} />
+        <ErrorBanner message={authError} details={authErrorDetails} />
 
         <Input
           label="Email address"
@@ -54,6 +61,7 @@ export default function LoginPage() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="you@example.com"
+          error={authFieldErrors.email}
         />
 
         <div>
@@ -66,6 +74,7 @@ export default function LoginPage() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="••••••••"
+            error={authFieldErrors.password}
           />
           <div className="flex justify-end mt-1.5">
             <Link to="/forgot-password" className="text-xs font-medium text-indigo-600 hover:text-indigo-700">

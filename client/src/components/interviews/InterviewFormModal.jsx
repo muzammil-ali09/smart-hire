@@ -18,6 +18,8 @@ export default function InterviewFormModal({
   onSubmit,
   loading = false,
   error = '',
+  errorDetails = [],
+  fieldErrors = {},
 }) {
   const defaultTz = getBrowserTimezone();
   const [form, setForm] = useState({
@@ -143,6 +145,7 @@ export default function InterviewFormModal({
         <ErrorBanner
           title={error?.toLowerCase().includes('conflict') ? 'Scheduling Conflict Detected' : undefined}
           message={error || localError}
+          details={errorDetails}
         />
 
         {mode === 'create' && (
@@ -156,6 +159,7 @@ export default function InterviewFormModal({
               required
               value={form.round}
               onChange={(e) => setForm((p) => ({ ...p, round: e.target.value }))}
+              error={fieldErrors.round}
             />
             <Input
               label="Interview Title"
@@ -165,6 +169,7 @@ export default function InterviewFormModal({
               value={form.title}
               onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
               placeholder="e.g. Technical Screen - Round 1"
+              error={fieldErrors.title}
             />
           </div>
         )}
@@ -177,6 +182,7 @@ export default function InterviewFormModal({
               value={form.interviewType}
               onChange={(e) => setForm((p) => ({ ...p, interviewType: e.target.value }))}
               options={INTERVIEW_TYPES}
+              error={fieldErrors.interviewType}
             />
           )}
           <Select
@@ -186,6 +192,7 @@ export default function InterviewFormModal({
             value={form.timezone}
             onChange={(e) => setForm((p) => ({ ...p, timezone: e.target.value }))}
             options={tzOptions}
+            error={fieldErrors.timezone}
           />
         </div>
 
@@ -197,6 +204,7 @@ export default function InterviewFormModal({
             required
             value={form.startLocal}
             onChange={(e) => setForm((p) => ({ ...p, startLocal: e.target.value }))}
+            error={fieldErrors.scheduledStartUtc}
           />
           <Input
             label="End Date & Time"
@@ -205,6 +213,7 @@ export default function InterviewFormModal({
             required
             value={form.endLocal}
             onChange={(e) => setForm((p) => ({ ...p, endLocal: e.target.value }))}
+            error={fieldErrors.scheduledEndUtc}
           />
         </div>
 
@@ -214,6 +223,7 @@ export default function InterviewFormModal({
           value={form.meetingLinkOrLocation}
           onChange={(e) => setForm((p) => ({ ...p, meetingLinkOrLocation: e.target.value }))}
           placeholder="https://meet.google.com/... or Room 4B"
+          error={fieldErrors.meetingLinkOrLocation}
         />
 
         {mode === 'create' && (
@@ -244,6 +254,9 @@ export default function InterviewFormModal({
                 ))
               )}
             </div>
+            {fieldErrors.interviewerIds && (
+              <p className="mt-1 text-xs text-rose-600">{fieldErrors.interviewerIds}</p>
+            )}
           </div>
         )}
 
@@ -254,6 +267,7 @@ export default function InterviewFormModal({
           value={form.notes}
           onChange={(e) => setForm((p) => ({ ...p, notes: e.target.value }))}
           placeholder="Agenda, preparation tips, or internal notes..."
+          error={fieldErrors.notes}
         />
       </form>
     </Modal>

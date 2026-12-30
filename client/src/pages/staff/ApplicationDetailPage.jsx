@@ -43,10 +43,14 @@ export default function ApplicationDetailPage() {
   const [stageOpen, setStageOpen] = useState(false);
   const [stageLoading, setStageLoading] = useState(false);
   const [stageError, setStageError] = useState('');
+  const [stageErrorDetails, setStageErrorDetails] = useState([]);
+  const [stageFieldErrors, setStageFieldErrors] = useState({});
 
   const [interviewOpen, setInterviewOpen] = useState(false);
   const [interviewLoading, setInterviewLoading] = useState(false);
   const [interviewError, setInterviewError] = useState('');
+  const [interviewErrorDetails, setInterviewErrorDetails] = useState([]);
+  const [interviewFieldErrors, setInterviewFieldErrors] = useState({});
 
   const [matchLoading, setMatchLoading] = useState(false);
   const [matchError, setMatchError] = useState('');
@@ -57,6 +61,7 @@ export default function ApplicationDetailPage() {
   const [reviewOpen, setReviewOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [parseError, setParseError] = useState('');
+  const [parseErrorDetails, setParseErrorDetails] = useState([]);
 
   const load = async () => {
     setLoading(true);
@@ -96,13 +101,18 @@ export default function ApplicationDetailPage() {
   const handleStageTransition = async (payload) => {
     setStageLoading(true);
     setStageError('');
+    setStageErrorDetails([]);
+    setStageFieldErrors({});
     try {
       const res = await applicationsApi.transitionStage(id, payload);
       setApplication(res.data?.application);
       setStageOpen(false);
       dispatch(showToast({ type: 'success', title: `Stage updated to ${payload.newStage}` }));
     } catch (err) {
-      setStageError(extractApiError(err, 'Failed to update stage.').message);
+      const apiErr = extractApiError(err, { action: 'save' });
+      setStageError(apiErr.message);
+      setStageErrorDetails(apiErr.details || []);
+      setStageFieldErrors(apiErr.fieldErrors || {});
     } finally {
       setStageLoading(false);
     }
@@ -115,19 +125,24 @@ export default function ApplicationDetailPage() {
       setApplication(res.data?.application);
       dispatch(showToast({ type: 'success', title: 'Recruiter assigned' }));
     } catch (err) {
-      dispatch(showToast({ type: 'error', title: 'Assignment failed', message: extractApiError(err).message }));
+      dispatch(showToast({ type: 'error', title: 'Assignment failed', message: extractApiError(err, { action: 'save' }).message }));
     }
   };
 
   const handleScheduleInterview = async (payload) => {
     setInterviewLoading(true);
     setInterviewError('');
+    setInterviewErrorDetails([]);
+    setInterviewFieldErrors({});
     try {
       await interviewsApi.create(payload);
       setInterviewOpen(false);
       dispatch(showToast({ type: 'success', title: 'Interview scheduled' }));
     } catch (err) {
-      setInterviewError(extractApiError(err, 'Failed to schedule interview.').message);
+      const apiErr = extractApiError(err, { action: 'save' });
+      setInterviewError(apiErr.message);
+      setInterviewErrorDetails(apiErr.details || []);
+      setInterviewFieldErrors(apiErr.fieldErrors || {});
     } finally {
       setInterviewLoading(false);
     }
@@ -166,13 +181,16 @@ export default function ApplicationDetailPage() {
   const handleConfirmParsed = async (cleaned) => {
     setConfirming(true);
     setParseError('');
+    setParseErrorDetails([]);
     try {
       await aiApi.confirmResume({ applicationId: id, parsedResume: cleaned });
       setReviewOpen(false);
       dispatch(showToast({ type: 'success', title: 'Parsed resume saved to application' }));
       load();
     } catch (err) {
-      setParseError(extractApiError(err).message);
+      const apiErr = extractApiError(err, { action: 'save' });
+      setParseError(apiErr.message);
+      setParseErrorDetails(apiErr.details || []);
     } finally {
       setConfirming(false);
     }
@@ -225,11 +243,30 @@ export default function ApplicationDetailPage() {
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" size="sm" icon={ArrowRightLeft} onClick={() => { setStageError(''); setStageOpen(true); }}>
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={ArrowRightLeft}
+              onClick={() => {
+                setStageError('');
+                setStageErrorDetails([]);
+                setStageFieldErrors({});
+                setStageOpen(true);
+              }}
+            >
               Change Stage
             </Button>
             {canScheduleInterviews(role) && (
-              <Button size="sm" icon={CalendarPlus} onClick={() => { setInterviewError(''); setInterviewOpen(true); }}>
+              <Button
+                size="sm"
+                icon={CalendarPlus}
+                onClick={() => {
+                  setInterviewError('');
+                  setInterviewErrorDetails([]);
+                  setInterviewFieldErrors({});
+                  setInterviewOpen(true);
+                }}
+              >
                 Schedule Interview
               </Button>
             )}
@@ -308,6 +345,8 @@ export default function ApplicationDetailPage() {
         onSubmit={handleStageTransition}
         loading={stageLoading}
         error={stageError}
+        errorDetails={stageErrorDetails}
+        fieldErrors={stageFieldErrors}
       />
 
       <InterviewFormModal
@@ -319,6 +358,8 @@ export default function ApplicationDetailPage() {
         onSubmit={handleScheduleInterview}
         loading={interviewLoading}
         error={interviewError}
+        errorDetails={interviewErrorDetails}
+        fieldErrors={interviewFieldErrors}
       />
 
       <ParsedResumeReviewModal
@@ -328,6 +369,7 @@ export default function ApplicationDetailPage() {
         onConfirm={handleConfirmParsed}
         loading={confirming}
         error={parseError}
+        errorDetails={parseErrorDetails}
       />
     </div>
   );

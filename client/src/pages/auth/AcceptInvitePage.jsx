@@ -22,19 +22,32 @@ export default function AcceptInvitePage() {
     confirmPassword: '',
   });
   const [error, setError] = useState('');
+  const [errorDetails, setErrorDetails] = useState([]);
+  const [fieldErrors, setFieldErrors] = useState({});
   const [loading, setLoading] = useState(false);
 
-  const set = (k, v) => setForm((p) => ({ ...p, [k]: v }));
+  const set = (k, v) => {
+    setForm((p) => ({ ...p, [k]: v }));
+    if (fieldErrors[k]) {
+      setFieldErrors((prev) => ({ ...prev, [k]: undefined }));
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setErrorDetails([]);
+    setFieldErrors({});
     if (!form.token.trim()) {
-      setError('Invitation token is required.');
+      setError('Please enter all required fields.');
+      setFieldErrors({ token: 'Invitation token is required.' });
+      setErrorDetails([{ field: 'token', label: 'Invitation token', message: 'Invitation token is required.' }]);
       return;
     }
     if (form.password !== form.confirmPassword) {
-      setError('Passwords do not match.');
+      setError('Please check the highlighted fields and try again.');
+      setFieldErrors({ confirmPassword: 'Passwords do not match.' });
+      setErrorDetails([{ field: 'confirmPassword', label: 'Confirm password', message: 'Passwords do not match.' }]);
       return;
     }
 
@@ -54,7 +67,9 @@ export default function AcceptInvitePage() {
       dispatch(showToast({ type: 'success', title: 'Invitation accepted', message: 'Your staff account is ready.' }));
       navigate('/staff/dashboard', { replace: true });
     } else {
-      setError(result.payload?.message || 'Invalid or expired invitation.');
+      setError(result.payload?.message || 'Unable to save your changes.');
+      setErrorDetails(result.payload?.details || []);
+      setFieldErrors(result.payload?.fieldErrors || {});
     }
   };
 
@@ -66,7 +81,7 @@ export default function AcceptInvitePage() {
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
-        <ErrorBanner message={error} />
+        <ErrorBanner message={error} details={errorDetails} />
 
         <Input
           label="Invitation Token"
@@ -75,6 +90,7 @@ export default function AcceptInvitePage() {
           value={form.token}
           onChange={(e) => set('token', e.target.value)}
           placeholder="Paste invitation token"
+          error={fieldErrors.token}
         />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -84,6 +100,7 @@ export default function AcceptInvitePage() {
             required
             value={form.firstName}
             onChange={(e) => set('firstName', e.target.value)}
+            error={fieldErrors.firstName}
           />
           <Input
             label="Last name"
@@ -91,6 +108,7 @@ export default function AcceptInvitePage() {
             required
             value={form.lastName}
             onChange={(e) => set('lastName', e.target.value)}
+            error={fieldErrors.lastName}
           />
         </div>
 
@@ -102,6 +120,7 @@ export default function AcceptInvitePage() {
           value={form.password}
           onChange={(e) => set('password', e.target.value)}
           hint="Min 8 chars, uppercase, lowercase, number, and special character."
+          error={fieldErrors.password}
         />
 
         <Input
@@ -111,6 +130,7 @@ export default function AcceptInvitePage() {
           required
           value={form.confirmPassword}
           onChange={(e) => set('confirmPassword', e.target.value)}
+          error={fieldErrors.confirmPassword}
         />
 
         <Button type="submit" loading={loading} className="w-full" size="lg">

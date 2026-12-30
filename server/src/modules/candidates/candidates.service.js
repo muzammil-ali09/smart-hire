@@ -11,6 +11,10 @@ import {
 import { validateCvBuffer } from '../../utils/fileSignature.js';
 import { AppError } from '../../utils/AppError.js';
 import { ERROR_CODES, ROLES } from '../../utils/constants.js';
+import {
+  USER_ERROR_MESSAGES,
+  getFileTooLargeMessage,
+} from '../../utils/userErrorMessages.js';
 
 export function serializeCandidateProfile(doc) {
   if (!doc) return null;
@@ -92,7 +96,10 @@ export async function updateMyProfile(userId, payload) {
 
 export async function uploadMyCv({ userId, file, req }) {
   if (!file || !file.buffer) {
-    throw AppError.badRequest('CV file is required under field name "cv".', ERROR_CODES.INVALID_FILE);
+    throw AppError.badRequest(
+      USER_ERROR_MESSAGES.INVALID_FILE,
+      ERROR_CODES.INVALID_FILE
+    );
   }
 
   const validation = validateCvBuffer({
@@ -103,12 +110,13 @@ export async function uploadMyCv({ userId, file, req }) {
   });
 
   if (!validation.valid) {
-    const statusCode = validation.reason === 'FILE_TOO_LARGE' ? 413 : 400;
-    const code =
-      validation.reason === 'FILE_TOO_LARGE'
-        ? ERROR_CODES.FILE_TOO_LARGE
-        : ERROR_CODES.INVALID_FILE;
-    throw new AppError(validation.message, { statusCode, code });
+    const isTooLarge = validation.reason === 'FILE_TOO_LARGE';
+    const statusCode = isTooLarge ? 413 : 400;
+    const code = isTooLarge ? ERROR_CODES.FILE_TOO_LARGE : ERROR_CODES.INVALID_FILE;
+    const message = isTooLarge
+      ? getFileTooLargeMessage()
+      : USER_ERROR_MESSAGES.INVALID_FILE;
+    throw new AppError(message, { statusCode, code });
   }
 
   const fileKey = buildCvObjectKey(userId, validation.ext);
@@ -353,7 +361,7 @@ export async function getAuthorizedCvDownloadUrl({ fileKey, req }) {
     throw AppError.notFound('CV file not found');
   }
   if (!access.authorized) {
-    throw AppError.forbidden('You do not have permission to access this CV.');
+    throw AppError.forbidden(USER_ERROR_MESSAGES.FORBIDDEN);
   }
 
   const result = await createPresignedDownloadUrl({
@@ -391,7 +399,7 @@ export async function getCandidateProfileForStaff({ candidateId, user }) {
     .lean();
 
   if (apps.length === 0) {
-    throw AppError.forbidden('You do not have access to this candidate profile.');
+    throw AppError.forbidden(USER_ERROR_MESSAGES.FORBIDDEN);
   }
 
   if (
@@ -423,7 +431,7 @@ export async function getCandidateProfileForStaff({ candidateId, user }) {
   });
 
   if (!allowed) {
-    throw AppError.forbidden('You do not have access to this candidate profile.');
+    throw AppError.forbidden(USER_ERROR_MESSAGES.FORBIDDEN);
   }
 
   return serializeCandidateProfile(profile);

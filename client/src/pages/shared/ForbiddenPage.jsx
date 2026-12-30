@@ -10,7 +10,7 @@ export default function ForbiddenPage() {
       </div>
       <h1 className="text-4xl font-bold text-slate-900">403 — Access Denied</h1>
       <p className="text-slate-600 text-sm">
-        You do not have permission to view this page. Contact an administrator if you believe this is a mistake.
+        You don&apos;t have permission to perform this action. Contact an administrator if you believe this is a mistake.
       </p>
       <div className="pt-2">
         <Link to="/">

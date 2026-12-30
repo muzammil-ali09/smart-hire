@@ -31,6 +31,8 @@ export default function InterviewDetailPage() {
 
   const [rescheduleOpen, setRescheduleOpen] = useState(false);
   const [rescheduleError, setRescheduleError] = useState('');
+  const [rescheduleErrorDetails, setRescheduleErrorDetails] = useState([]);
+  const [rescheduleFieldErrors, setRescheduleFieldErrors] = useState({});
   const [saving, setSaving] = useState(false);
 
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -38,6 +40,8 @@ export default function InterviewDetailPage() {
 
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [feedbackError, setFeedbackError] = useState('');
+  const [feedbackErrorDetails, setFeedbackErrorDetails] = useState([]);
+  const [feedbackFieldErrors, setFeedbackFieldErrors] = useState({});
 
   const load = () => {
     setLoading(true);
@@ -61,13 +65,18 @@ export default function InterviewDetailPage() {
   const handleReschedule = async (payload) => {
     setSaving(true);
     setRescheduleError('');
+    setRescheduleErrorDetails([]);
+    setRescheduleFieldErrors({});
     try {
       const res = await interviewsApi.reschedule(id, payload);
       setInterview(res.data?.interview);
       setRescheduleOpen(false);
       dispatch(showToast({ type: 'success', title: 'Interview rescheduled' }));
     } catch (err) {
-      setRescheduleError(extractApiError(err, 'Failed to reschedule interview.').message);
+      const apiErr = extractApiError(err, { action: 'save' });
+      setRescheduleError(apiErr.message);
+      setRescheduleErrorDetails(apiErr.details || []);
+      setRescheduleFieldErrors(apiErr.fieldErrors || {});
     } finally {
       setSaving(false);
     }
@@ -81,7 +90,7 @@ export default function InterviewDetailPage() {
       setCancelOpen(false);
       dispatch(showToast({ type: 'info', title: 'Interview cancelled' }));
     } catch (err) {
-      dispatch(showToast({ type: 'error', title: 'Cancel failed', message: extractApiError(err).message }));
+      dispatch(showToast({ type: 'error', title: 'Cancel failed', message: extractApiError(err, { action: 'delete' }).message }));
     } finally {
       setSaving(false);
     }
@@ -94,7 +103,7 @@ export default function InterviewDetailPage() {
       setInterview(res.data?.interview);
       dispatch(showToast({ type: 'success', title: 'Marked as completed' }));
     } catch (err) {
-      dispatch(showToast({ type: 'error', title: 'Action failed', message: extractApiError(err).message }));
+      dispatch(showToast({ type: 'error', title: 'Action failed', message: extractApiError(err, { action: 'save' }).message }));
     } finally {
       setSaving(false);
     }
@@ -103,13 +112,18 @@ export default function InterviewDetailPage() {
   const handleFeedback = async (payload) => {
     setSaving(true);
     setFeedbackError('');
+    setFeedbackErrorDetails([]);
+    setFeedbackFieldErrors({});
     try {
       const res = await interviewsApi.submitFeedback(id, payload);
       setInterview(res.data?.interview);
       setFeedbackOpen(false);
       dispatch(showToast({ type: 'success', title: 'Feedback submitted' }));
     } catch (err) {
-      setFeedbackError(extractApiError(err, 'Failed to submit feedback.').message);
+      const apiErr = extractApiError(err, { action: 'save' });
+      setFeedbackError(apiErr.message);
+      setFeedbackErrorDetails(apiErr.details || []);
+      setFeedbackFieldErrors(apiErr.fieldErrors || {});
     } finally {
       setSaving(false);
     }
@@ -168,13 +182,32 @@ export default function InterviewDetailPage() {
 
           <div className="flex flex-wrap gap-2">
             {isAssignedInterviewer && (
-              <Button size="sm" icon={MessageSquarePlus} onClick={() => { setFeedbackError(''); setFeedbackOpen(true); }}>
+              <Button
+                size="sm"
+                icon={MessageSquarePlus}
+                onClick={() => {
+                  setFeedbackError('');
+                  setFeedbackErrorDetails([]);
+                  setFeedbackFieldErrors({});
+                  setFeedbackOpen(true);
+                }}
+              >
                 {myFeedback ? 'Edit My Feedback' : 'Submit Feedback'}
               </Button>
             )}
             {canScheduleInterviews(role) && interview.status !== 'cancelled' && interview.status !== 'completed' && (
               <>
-                <Button variant="secondary" size="sm" icon={CalendarClock} onClick={() => { setRescheduleError(''); setRescheduleOpen(true); }}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon={CalendarClock}
+                  onClick={() => {
+                    setRescheduleError('');
+                    setRescheduleErrorDetails([]);
+                    setRescheduleFieldErrors({});
+                    setRescheduleOpen(true);
+                  }}
+                >
                   Reschedule
                 </Button>
                 <Button variant="secondary" size="sm" icon={CheckCircle2} onClick={handleComplete} loading={saving}>
@@ -224,6 +257,8 @@ export default function InterviewDetailPage() {
         onSubmit={handleReschedule}
         loading={saving}
         error={rescheduleError}
+        errorDetails={rescheduleErrorDetails}
+        fieldErrors={rescheduleFieldErrors}
       />
 
       <FeedbackFormModal
@@ -233,6 +268,8 @@ export default function InterviewDetailPage() {
         onSubmit={handleFeedback}
         loading={saving}
         error={feedbackError}
+        errorDetails={feedbackErrorDetails}
+        fieldErrors={feedbackFieldErrors}
       />
 
       <Modal

@@ -1,5 +1,6 @@
 import { AppError } from '../utils/AppError.js';
+import { USER_ERROR_MESSAGES } from '../utils/userErrorMessages.js';
 
-export function notFound(req, _res, next) {
-  next(AppError.notFound(`Route ${req.method} ${req.originalUrl} not found`));
+export function notFound(_req, _res, next) {
+  next(AppError.notFound(USER_ERROR_MESSAGES.NOT_FOUND));
 }

@@ -13,6 +13,7 @@ export default function ParsedResumeReviewModal({
   onConfirm,
   loading = false,
   error = '',
+  errorDetails = [],
 }) {
   const [contact, setContact] = useState({});
   const [summary, setSummary] = useState('');
@@ -79,7 +80,7 @@ export default function ParsedResumeReviewModal({
           </span>
         </div>
 
-        <ErrorBanner message={error} />
+        <ErrorBanner message={error} details={errorDetails} />
 
         <div>
           <h4 className="text-sm font-semibold text-slate-900 mb-3 flex items-center gap-1.5">

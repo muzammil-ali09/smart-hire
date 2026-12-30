@@ -22,6 +22,9 @@ export default function JobCreateEditPage() {
   const [loading, setLoading] = useState(isEdit);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [errorDetails, setErrorDetails] = useState([]);
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [loadFailed, setLoadFailed] = useState(false);
 
   useEffect(() => {
     usersApi
@@ -30,10 +33,22 @@ export default function JobCreateEditPage() {
       .catch(() => {});
 
     if (isEdit) {
+      setLoadFailed(false);
       jobsApi
         .getById(id)
-        .then((res) => setJob(res.data?.job))
-        .catch((err) => setError(extractApiError(err, 'Failed to load job.').message))
+        .then((res) => {
+          const loaded = res.data?.job;
+          if (!loaded) {
+            setLoadFailed(true);
+            setError('Record not found.');
+            return;
+          }
+          setJob(loaded);
+        })
+        .catch((err) => {
+          setLoadFailed(true);
+          setError(extractApiError(err, 'Failed to load job.').message);
+        })
         .finally(() => setLoading(false));
     }
   }, [id, isEdit]);
@@ -41,6 +56,8 @@ export default function JobCreateEditPage() {
   const handleSubmit = async (payload) => {
     setSaving(true);
     setError('');
+    setErrorDetails([]);
+    setFieldErrors({});
     try {
       if (isEdit) {
         await jobsApi.update(id, payload);
@@ -51,7 +68,10 @@ export default function JobCreateEditPage() {
       }
       navigate('/staff/jobs');
     } catch (err) {
-      setError(extractApiError(err, 'Failed to save job.').message);
+      const apiErr = extractApiError(err, { action: 'save' });
+      setError(apiErr.message);
+      setErrorDetails(apiErr.details || []);
+      setFieldErrors(apiErr.fieldErrors || {});
     } finally {
       setSaving(false);
     }
@@ -79,17 +99,29 @@ export default function JobCreateEditPage() {
         </p>
       </div>
 
-      <ErrorBanner message={error} />
+      <ErrorBanner message={error} details={errorDetails} />
 
-      <Card>
-        <JobForm
-          initialData={job}
-          staffOptions={staffOptions}
-          onSubmit={handleSubmit}
-          loading={saving}
-          submitLabel={isEdit ? 'Save Changes' : 'Create Draft Job'}
-        />
-      </Card>
+      {isEdit && loadFailed && !job ? (
+        <Card>
+          <p className="text-sm text-slate-600 mb-4">
+            This job posting could not be loaded. Please return to Manage Jobs and try again.
+          </p>
+          <Link to="/staff/jobs" className="text-sm font-semibold text-indigo-600 hover:text-indigo-700">
+            Back to Manage Jobs
+          </Link>
+        </Card>
+      ) : (
+        <Card>
+          <JobForm
+            initialData={job}
+            staffOptions={staffOptions}
+            onSubmit={handleSubmit}
+            loading={saving}
+            submitLabel={isEdit ? 'Save Changes' : 'Create Draft Job'}
+            fieldErrors={fieldErrors}
+          />
+        </Card>
+      )}
     </div>
   );
 }

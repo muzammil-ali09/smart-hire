@@ -9,7 +9,7 @@ export const bootstrapAuth = createAsyncThunk(
       const res = await authApi.refresh();
       return res.data;
     } catch (err) {
-      return rejectWithValue(extractApiError(err, 'Session expired'));
+      return rejectWithValue(extractApiError(err));
     }
   }
 );
@@ -21,7 +21,7 @@ export const loginUser = createAsyncThunk(
       const res = await authApi.login(credentials);
       return res.data;
     } catch (err) {
-      return rejectWithValue(extractApiError(err, 'Invalid email or password'));
+      return rejectWithValue(extractApiError(err));
     }
   }
 );
@@ -33,7 +33,7 @@ export const registerUser = createAsyncThunk(
       const res = await authApi.register(payload);
       return res.data;
     } catch (err) {
-      return rejectWithValue(extractApiError(err, 'Registration failed'));
+      return rejectWithValue(extractApiError(err, { action: 'save' }));
     }
   }
 );
@@ -45,7 +45,7 @@ export const acceptInvitation = createAsyncThunk(
       const res = await authApi.acceptInvitation(payload);
       return res.data;
     } catch (err) {
-      return rejectWithValue(extractApiError(err, 'Failed to accept invitation'));
+      return rejectWithValue(extractApiError(err, { action: 'save' }));
     }
   }
 );
@@ -57,7 +57,7 @@ export const logoutUser = createAsyncThunk(
       await authApi.logout();
       return true;
     } catch (err) {
-      return rejectWithValue(extractApiError(err, 'Logout failed'));
+      return rejectWithValue(extractApiError(err));
     }
   }
 );
@@ -69,7 +69,7 @@ export const fetchCurrentUser = createAsyncThunk(
       const res = await authApi.me();
       return res.data.user;
     } catch (err) {
-      return rejectWithValue(extractApiError(err, 'Failed to fetch user'));
+      return rejectWithValue(extractApiError(err));
     }
   }
 );

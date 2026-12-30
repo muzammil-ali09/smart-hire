@@ -1,6 +1,8 @@
 import axios from 'axios';
+import { getUserFriendlyError, USER_ERROR_MESSAGES } from '../utils/errorMessages';
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api/v1';
+const REQUEST_TIMEOUT_MS = 30000;
 
 const axiosInstance = axios.create({
   baseURL: BASE_URL,
@@ -9,7 +11,7 @@ const axiosInstance = axios.create({
     'Content-Type': 'application/json',
     'X-Requested-With': 'SmartHire',
   },
-  timeout: 30000,
+  timeout: REQUEST_TIMEOUT_MS,
 });
 
 // Store reference injected from store/main to avoid circular dependency
@@ -96,12 +98,24 @@ axiosInstance.interceptors.response.use(
         {
           withCredentials: true,
           headers: { 'X-Requested-With': 'SmartHire' },
+          timeout: REQUEST_TIMEOUT_MS,
         }
       );
 
       const { accessToken, user } = res.data?.data || {};
       if (!accessToken) {
-        throw new Error('Refresh response missing accessToken');
+        const sessionError = new Error(USER_ERROR_MESSAGES.SESSION_EXPIRED);
+        sessionError.code = 'SESSION_EXPIRED';
+        sessionError.response = {
+          status: 401,
+          data: {
+            error: {
+              code: 'SESSION_EXPIRED',
+              message: USER_ERROR_MESSAGES.SESSION_EXPIRED,
+            },
+          },
+        };
+        throw sessionError;
       }
 
       if (authHandlers.onTokenRefreshed) {
@@ -123,22 +137,12 @@ axiosInstance.interceptors.response.use(
   }
 );
 
-export const extractApiError = (error, fallback = 'Something went wrong. Please try again.') => {
-  const errObj = error?.response?.data?.error;
-  if (errObj?.message) {
-    return {
-      code: errObj.code || 'UNKNOWN_ERROR',
-      message: errObj.message,
-      details: errObj.details || [],
-      status: error?.response?.status,
-    };
-  }
-  return {
-    code: 'NETWORK_ERROR',
-    message: error?.message || fallback,
-    details: [],
-    status: error?.response?.status,
-  };
+export const extractApiError = (error, fallbackOrOptions) => {
+  const options =
+    typeof fallbackOrOptions === 'string'
+      ? { fallback: fallbackOrOptions }
+      : fallbackOrOptions || {};
+  return getUserFriendlyError(error, options);
 };
 
 export default axiosInstance;

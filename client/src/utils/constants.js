@@ -124,7 +124,7 @@ export const formatLabel = (value) => {
     .replace(/\b\w/g, (c) => c.toUpperCase());
 };
 
-export const formatCurrency = (min, max, currency = 'USD') => {
+export const formatCurrency = (min, max, currency = 'PKR') => {
   if (min == null && max == null) return null;
   const fmt = (n) => {
     try {

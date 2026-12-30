@@ -49,3 +49,57 @@ export const getDashboardHome = (role) => {
   if (role === ROLES.CANDIDATE) return '/candidate/dashboard';
   return '/staff/dashboard';
 };
+
+const AUTH_OR_ERROR_PATHS = [
+  '/login',
+  '/register',
+  '/accept-invite',
+  '/forgot-password',
+  '/reset-password',
+  '/verify-email',
+  '/403',
+];
+
+const matchesPathPrefix = (pathname, prefix) =>
+  pathname === prefix || pathname.startsWith(`${prefix}/`);
+
+export const getSafePostLoginPath = (role, fromPathname) => {
+  const fallback = getDashboardHome(role);
+  if (typeof fromPathname !== 'string' || !fromPathname.startsWith('/') || fromPathname.startsWith('//')) {
+    return fallback;
+  }
+
+  const pathname = fromPathname.split(/[?#]/)[0];
+  if (AUTH_OR_ERROR_PATHS.some((p) => matchesPathPrefix(pathname, p))) {
+    return fallback;
+  }
+
+  if (matchesPathPrefix(pathname, '/candidate')) {
+    return isCandidate(role) ? fromPathname : fallback;
+  }
+
+  if (
+    matchesPathPrefix(pathname, '/admin/invitations') ||
+    matchesPathPrefix(pathname, '/admin/audit-logs')
+  ) {
+    return isAdmin(role) ? fromPathname : fallback;
+  }
+
+  if (matchesPathPrefix(pathname, '/admin/users')) {
+    return canViewUsers(role) ? fromPathname : fallback;
+  }
+
+  if (
+    matchesPathPrefix(pathname, '/staff/jobs/new') ||
+    /^\/staff\/jobs\/[^/]+\/edit(\/|$)/.test(pathname) ||
+    matchesPathPrefix(pathname, '/staff/analytics')
+  ) {
+    return canCreateOrEditJobs(role) ? fromPathname : fallback;
+  }
+
+  if (matchesPathPrefix(pathname, '/staff')) {
+    return isStaff(role) ? fromPathname : fallback;
+  }
+
+  return fromPathname;
+};

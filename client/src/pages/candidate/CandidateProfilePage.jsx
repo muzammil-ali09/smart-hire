@@ -23,12 +23,15 @@ export default function CandidateProfilePage() {
   const [deletingCv, setDeletingCv] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [error, setError] = useState('');
+  const [errorDetails, setErrorDetails] = useState([]);
+  const [fieldErrors, setFieldErrors] = useState({});
 
   const [parsing, setParsing] = useState(false);
   const [parsedDraft, setParsedDraft] = useState(null);
   const [reviewOpen, setReviewOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [parseError, setParseError] = useState('');
+  const [parseErrorDetails, setParseErrorDetails] = useState([]);
 
   const [form, setForm] = useState({
     headline: '',
@@ -69,6 +72,8 @@ export default function CandidateProfilePage() {
     e.preventDefault();
     setSaving(true);
     setError('');
+    setErrorDetails([]);
+    setFieldErrors({});
     try {
       const payload = {
         headline: form.headline.trim() || undefined,
@@ -85,7 +90,10 @@ export default function CandidateProfilePage() {
       hydrate(res.data?.profile);
       dispatch(showToast({ type: 'success', title: 'Profile saved' }));
     } catch (err) {
-      setError(extractApiError(err, 'Failed to save profile.').message);
+      const apiErr = extractApiError(err, { action: 'save' });
+      setError(apiErr.message);
+      setErrorDetails(apiErr.details || []);
+      setFieldErrors(apiErr.fieldErrors || {});
     } finally {
       setSaving(false);
     }
@@ -94,12 +102,15 @@ export default function CandidateProfilePage() {
   const handleUploadCv = async (file) => {
     setUploading(true);
     setError('');
+    setErrorDetails([]);
     try {
       const res = await candidatesApi.uploadMyCv(file);
       setProfile((p) => ({ ...p, cv: res.data?.cv }));
       dispatch(showToast({ type: 'success', title: 'CV uploaded', message: res.data?.cv?.originalName }));
     } catch (err) {
-      setError(extractApiError(err, 'CV upload failed.').message);
+      const apiErr = extractApiError(err, { action: 'save' });
+      setError(apiErr.message);
+      setErrorDetails(apiErr.details || []);
     } finally {
       setUploading(false);
     }
@@ -122,7 +133,13 @@ export default function CandidateProfilePage() {
       setDeleteDialogOpen(false);
       dispatch(showToast({ type: 'info', title: 'CV removed from profile' }));
     } catch (err) {
-      dispatch(showToast({ type: 'error', title: 'Failed to remove CV', message: extractApiError(err).message }));
+      dispatch(
+        showToast({
+          type: 'error',
+          title: 'Failed to remove CV',
+          message: extractApiError(err, { action: 'delete' }).message,
+        })
+      );
     } finally {
       setDeletingCv(false);
     }
@@ -132,6 +149,7 @@ export default function CandidateProfilePage() {
     if (!profile?.cv?.fileKey) return;
     setParsing(true);
     setParseError('');
+    setParseErrorDetails([]);
     try {
       const res = await aiApi.parseResume({
         cvFileKey: profile.cv.fileKey,
@@ -144,7 +162,7 @@ export default function CandidateProfilePage() {
         showToast({
           type: 'error',
           title: 'AI Parsing Unavailable',
-          message: extractApiError(err, 'Could not parse resume right now.').message,
+          message: extractApiError(err).message,
         })
       );
     } finally {
@@ -155,6 +173,7 @@ export default function CandidateProfilePage() {
   const handleConfirmParsed = async (cleaned) => {
     setConfirming(true);
     setParseError('');
+    setParseErrorDetails([]);
     try {
       await aiApi.confirmResume({
         candidateProfileId: profile.id,
@@ -165,7 +184,9 @@ export default function CandidateProfilePage() {
       hydrate(refreshed.data?.profile);
       dispatch(showToast({ type: 'success', title: 'Parsed resume saved', message: 'Your confirmed resume data has been stored.' }));
     } catch (err) {
-      setParseError(extractApiError(err, 'Failed to confirm parsed resume.').message);
+      const apiErr = extractApiError(err, { action: 'save' });
+      setParseError(apiErr.message);
+      setParseErrorDetails(apiErr.details || []);
     } finally {
       setConfirming(false);
     }
@@ -188,7 +209,7 @@ export default function CandidateProfilePage() {
         </p>
       </div>
 
-      <ErrorBanner message={error} />
+      <ErrorBanner message={error} details={errorDetails} />
 
       <CvUploadCard
         cv={profile?.cv}
@@ -209,17 +230,20 @@ export default function CandidateProfilePage() {
               value={form.headline}
               onChange={(e) => setForm((p) => ({ ...p, headline: e.target.value }))}
               placeholder="e.g. Full-Stack JavaScript Engineer"
+              error={fieldErrors.headline}
             />
             <Input
               label="Location"
               value={form.location}
               onChange={(e) => setForm((p) => ({ ...p, location: e.target.value }))}
               placeholder="e.g. Lahore, Pakistan"
+              error={fieldErrors.location}
             />
             <Input
               label="Phone"
               value={form.phone}
               onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))}
+              error={fieldErrors.phone}
             />
             <Input
               label="Years of Experience"
@@ -228,6 +252,7 @@ export default function CandidateProfilePage() {
               max={60}
               value={form.yearsOfExperience}
               onChange={(e) => setForm((p) => ({ ...p, yearsOfExperience: e.target.value }))}
+              error={fieldErrors.yearsOfExperience}
             />
           </div>
 
@@ -236,6 +261,7 @@ export default function CandidateProfilePage() {
             rows={4}
             value={form.summary}
             onChange={(e) => setForm((p) => ({ ...p, summary: e.target.value }))}
+            error={fieldErrors.summary}
           />
 
           <Input
@@ -243,6 +269,7 @@ export default function CandidateProfilePage() {
             value={form.skillsText}
             onChange={(e) => setForm((p) => ({ ...p, skillsText: e.target.value }))}
             placeholder="React, Node.js, MongoDB, Tailwind CSS"
+            error={fieldErrors.skills}
           />
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -250,16 +277,19 @@ export default function CandidateProfilePage() {
               label="LinkedIn URL"
               value={form.linkedinUrl}
               onChange={(e) => setForm((p) => ({ ...p, linkedinUrl: e.target.value }))}
+              error={fieldErrors.linkedinUrl}
             />
             <Input
               label="GitHub URL"
               value={form.githubUrl}
               onChange={(e) => setForm((p) => ({ ...p, githubUrl: e.target.value }))}
+              error={fieldErrors.githubUrl}
             />
             <Input
               label="Portfolio URL"
               value={form.portfolioUrl}
               onChange={(e) => setForm((p) => ({ ...p, portfolioUrl: e.target.value }))}
+              error={fieldErrors.portfolioUrl}
             />
           </div>
 
@@ -278,6 +308,7 @@ export default function CandidateProfilePage() {
         onConfirm={handleConfirmParsed}
         loading={confirming}
         error={parseError}
+        errorDetails={parseErrorDetails}
       />
 
       <ConfirmDialog

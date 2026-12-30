@@ -16,6 +16,8 @@ export default function StageTransitionModal({
   onSubmit,
   loading = false,
   error = '',
+  errorDetails = [],
+  fieldErrors = {},
 }) {
   const currentStage = application?.stage;
   const allowOverride = canOverrideStage(userRole);
@@ -80,7 +82,7 @@ export default function StageTransitionModal({
       }
     >
       <form id="stage-transition-form" onSubmit={handleSubmit} className="space-y-4">
-        <ErrorBanner message={error || localError} />
+        <ErrorBanner message={error || localError} details={errorDetails} />
 
         <div className="flex items-center gap-2 text-sm text-slate-600">
           <span>Current stage:</span>
@@ -121,6 +123,7 @@ export default function StageTransitionModal({
             value={newStage}
             onChange={(e) => setNewStage(e.target.value)}
             options={stageOptions.map((s) => ({ value: s, label: s }))}
+            error={fieldErrors.newStage}
           />
         )}
 
@@ -132,6 +135,7 @@ export default function StageTransitionModal({
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           placeholder="Add context for this stage change..."
+          error={fieldErrors.notes}
         />
       </form>
     </Modal>

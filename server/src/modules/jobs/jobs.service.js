@@ -6,6 +6,7 @@ import { Application } from '../applications/application.model.js';
 import { auditService } from '../audit/audit.service.js';
 import { AppError } from '../../utils/AppError.js';
 import { ERROR_CODES, JOB_STATUSES, ROLES } from '../../utils/constants.js';
+import { USER_ERROR_MESSAGES } from '../../utils/userErrorMessages.js';
 import { parsePagination, parseSort } from '../../utils/pagination.js';
 
 const SORT_FIELDS = {
@@ -227,7 +228,7 @@ export async function getInternalJobById(jobId, user) {
   }
 
   if (user.role === ROLES.HIRING_MANAGER && !userCanAccessJob(user, doc)) {
-    throw AppError.forbidden('You do not have access to this job.');
+    throw AppError.forbidden(USER_ERROR_MESSAGES.FORBIDDEN);
   }
 
   return serializeJob(doc, { publicView: false });
@@ -400,7 +401,10 @@ export async function deleteDraftJob({ jobId, req }) {
     );
   }
 
-  await Job.deleteOne({ _id: job._id });
+  const deleteResult = await Job.deleteOne({ _id: job._id });
+  if (deleteResult.deletedCount === 0) {
+    throw AppError.notFound(USER_ERROR_MESSAGES.NOT_FOUND);
+  }
 
   await auditService.log({
     req,

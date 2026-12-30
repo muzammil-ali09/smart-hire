@@ -15,13 +15,19 @@ export default function ResetPasswordPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [errorDetails, setErrorDetails] = useState([]);
+  const [fieldErrors, setFieldErrors] = useState({});
   const [done, setDone] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setErrorDetails([]);
+    setFieldErrors({});
     if (newPassword !== confirmPassword) {
-      setError('Passwords do not match.');
+      setError('Please check the highlighted fields and try again.');
+      setFieldErrors({ confirmPassword: 'Passwords do not match.' });
+      setErrorDetails([{ field: 'confirmPassword', label: 'Confirm new password', message: 'Passwords do not match.' }]);
       return;
     }
     setLoading(true);
@@ -29,7 +35,10 @@ export default function ResetPasswordPage() {
       await authApi.resetPassword({ token: token.trim(), newPassword });
       setDone(true);
     } catch (err) {
-      setError(extractApiError(err, 'Failed to reset password.').message);
+      const apiErr = extractApiError(err, { action: 'save' });
+      setError(apiErr.message);
+      setErrorDetails(apiErr.details || []);
+      setFieldErrors(apiErr.fieldErrors || {});
     } finally {
       setLoading(false);
     }
@@ -57,13 +66,17 @@ export default function ResetPasswordPage() {
         <p className="text-sm text-slate-500 mt-1">Choose a strong new password for your account.</p>
       </div>
       <form onSubmit={handleSubmit} className="space-y-4">
-        <ErrorBanner message={error} />
+        <ErrorBanner message={error} details={errorDetails} />
         <Input
           label="Reset Token"
           name="token"
           required
           value={token}
-          onChange={(e) => setToken(e.target.value)}
+          onChange={(e) => {
+            setToken(e.target.value);
+            if (fieldErrors.token) setFieldErrors((p) => ({ ...p, token: undefined }));
+          }}
+          error={fieldErrors.token}
         />
         <Input
           label="New Password"
@@ -71,8 +84,12 @@ export default function ResetPasswordPage() {
           type="password"
           required
           value={newPassword}
-          onChange={(e) => setNewPassword(e.target.value)}
+          onChange={(e) => {
+            setNewPassword(e.target.value);
+            if (fieldErrors.newPassword) setFieldErrors((p) => ({ ...p, newPassword: undefined }));
+          }}
           hint="Min 8 chars, uppercase, lowercase, number, and special character."
+          error={fieldErrors.newPassword}
         />
         <Input
           label="Confirm New Password"
@@ -80,7 +97,11 @@ export default function ResetPasswordPage() {
           type="password"
           required
           value={confirmPassword}
-          onChange={(e) => setConfirmPassword(e.target.value)}
+          onChange={(e) => {
+            setConfirmPassword(e.target.value);
+            if (fieldErrors.confirmPassword) setFieldErrors((p) => ({ ...p, confirmPassword: undefined }));
+          }}
+          error={fieldErrors.confirmPassword}
         />
         <Button type="submit" loading={loading} className="w-full" size="lg">
           Reset Password

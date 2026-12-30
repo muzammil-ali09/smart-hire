@@ -24,7 +24,14 @@ const EMPTY = {
   hiringManagerId: '',
 };
 
-export default function JobForm({ initialData, staffOptions = [], onSubmit, loading, submitLabel = 'Save Job' }) {
+export default function JobForm({
+  initialData,
+  staffOptions = [],
+  onSubmit,
+  loading,
+  submitLabel = 'Save Job',
+  fieldErrors = {},
+}) {
   const [form, setForm] = useState(EMPTY);
 
   useEffect(() => {
@@ -96,6 +103,7 @@ export default function JobForm({ initialData, staffOptions = [], onSubmit, load
           value={form.title}
           onChange={(e) => set('title', e.target.value)}
           placeholder="e.g. Senior Backend Engineer"
+          error={fieldErrors.title}
         />
         <Input
           label="Department"
@@ -104,6 +112,7 @@ export default function JobForm({ initialData, staffOptions = [], onSubmit, load
           value={form.department}
           onChange={(e) => set('department', e.target.value)}
           placeholder="e.g. Engineering"
+          error={fieldErrors.department}
         />
         <Input
           label="Location"
@@ -112,6 +121,7 @@ export default function JobForm({ initialData, staffOptions = [], onSubmit, load
           value={form.location}
           onChange={(e) => set('location', e.target.value)}
           placeholder="e.g. New York, NY / Remote"
+          error={fieldErrors.location}
         />
         <Select
           label="Work Mode"
@@ -119,6 +129,7 @@ export default function JobForm({ initialData, staffOptions = [], onSubmit, load
           value={form.workMode}
           onChange={(e) => set('workMode', e.target.value)}
           options={WORK_MODES}
+          error={fieldErrors.workMode}
         />
         <Select
           label="Employment Type"
@@ -127,6 +138,7 @@ export default function JobForm({ initialData, staffOptions = [], onSubmit, load
           value={form.employmentType}
           onChange={(e) => set('employmentType', e.target.value)}
           options={EMPLOYMENT_TYPES}
+          error={fieldErrors.employmentType}
         />
         <Select
           label="Experience Level"
@@ -134,6 +146,7 @@ export default function JobForm({ initialData, staffOptions = [], onSubmit, load
           value={form.experienceLevel}
           onChange={(e) => set('experienceLevel', e.target.value)}
           options={EXPERIENCE_LEVELS}
+          error={fieldErrors.experienceLevel}
         />
         <Input
           label="Openings"
@@ -143,6 +156,7 @@ export default function JobForm({ initialData, staffOptions = [], onSubmit, load
           max={1000}
           value={form.openings}
           onChange={(e) => set('openings', e.target.value)}
+          error={fieldErrors.openings}
         />
         <Input
           label="Application Deadline"
@@ -150,6 +164,7 @@ export default function JobForm({ initialData, staffOptions = [], onSubmit, load
           type="date"
           value={form.applicationDeadline}
           onChange={(e) => set('applicationDeadline', e.target.value)}
+          error={fieldErrors.applicationDeadline}
         />
       </div>
 
@@ -164,6 +179,7 @@ export default function JobForm({ initialData, staffOptions = [], onSubmit, load
             value: u.id,
             label: `${u.firstName} ${u.lastName} (${u.email})`,
           }))}
+          error={fieldErrors.hiringManagerId}
         />
       )}
 
@@ -176,6 +192,7 @@ export default function JobForm({ initialData, staffOptions = [], onSubmit, load
         onChange={(e) => set('description', e.target.value)}
         placeholder="Describe the role, responsibilities, and team..."
         hint="Minimum 20 characters."
+        error={fieldErrors.description}
       />
 
       <Textarea
@@ -186,6 +203,7 @@ export default function JobForm({ initialData, staffOptions = [], onSubmit, load
         onChange={(e) => set('requirementsText', e.target.value)}
         placeholder="One requirement per line..."
         hint="Enter each requirement on a new line."
+        error={fieldErrors.requirements}
       />
 
       <Input
@@ -195,6 +213,7 @@ export default function JobForm({ initialData, staffOptions = [], onSubmit, load
         onChange={(e) => set('skillsText', e.target.value)}
         placeholder="Node.js, MongoDB, React, TypeScript"
         hint="Comma-separated list of skills."
+        error={fieldErrors.skills}
       />
 
       <div className="rounded-lg border border-slate-200 bg-slate-50 p-4 space-y-4">
@@ -219,6 +238,7 @@ export default function JobForm({ initialData, staffOptions = [], onSubmit, load
             value={form.salaryMin}
             onChange={(e) => set('salaryMin', e.target.value)}
             placeholder="80000"
+            error={fieldErrors['salaryRange.min']}
           />
           <Input
             label="Maximum"
@@ -228,6 +248,7 @@ export default function JobForm({ initialData, staffOptions = [], onSubmit, load
             value={form.salaryMax}
             onChange={(e) => set('salaryMax', e.target.value)}
             placeholder="120000"
+            error={fieldErrors['salaryRange.max']}
           />
           <Input
             label="Currency"
@@ -236,6 +257,7 @@ export default function JobForm({ initialData, staffOptions = [], onSubmit, load
             onChange={(e) => set('salaryCurrency', e.target.value.toUpperCase())}
             placeholder="USD"
             maxLength={3}
+            error={fieldErrors['salaryRange.currency']}
           />
         </div>
       </div>

@@ -36,6 +36,8 @@ export default function InvitationsPage() {
   const [form, setForm] = useState({ email: '', role: 'recruiter', department: '' });
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState('');
+  const [createErrorDetails, setCreateErrorDetails] = useState([]);
+  const [createFieldErrors, setCreateFieldErrors] = useState({});
 
   const load = (p = page) => {
     setLoading(true);
@@ -59,6 +61,8 @@ export default function InvitationsPage() {
     e.preventDefault();
     setCreating(true);
     setCreateError('');
+    setCreateErrorDetails([]);
+    setCreateFieldErrors({});
     try {
       await authApi.createInvitation({
         email: form.email.trim(),
@@ -70,7 +74,10 @@ export default function InvitationsPage() {
       setForm({ email: '', role: 'recruiter', department: '' });
       load(1);
     } catch (err) {
-      setCreateError(extractApiError(err).message);
+      const apiErr = extractApiError(err, { action: 'save' });
+      setCreateError(apiErr.message);
+      setCreateErrorDetails(apiErr.details || []);
+      setCreateFieldErrors(apiErr.fieldErrors || {});
     } finally {
       setCreating(false);
     }
@@ -82,7 +89,13 @@ export default function InvitationsPage() {
       dispatch(showToast({ type: 'info', title: 'Invitation revoked' }));
       load(page);
     } catch (err) {
-      dispatch(showToast({ type: 'error', title: 'Revoke failed', message: extractApiError(err).message }));
+      dispatch(
+        showToast({
+          type: 'error',
+          title: 'Revoke failed',
+          message: extractApiError(err, { action: 'delete' }).message,
+        })
+      );
     }
   };
 
@@ -95,7 +108,15 @@ export default function InvitationsPage() {
             Issue single-use, expiring invitations for internal staff accounts.
           </p>
         </div>
-        <Button icon={MailPlus} onClick={() => { setCreateError(''); setCreateOpen(true); }}>
+        <Button
+          icon={MailPlus}
+          onClick={() => {
+            setCreateError('');
+            setCreateErrorDetails([]);
+            setCreateFieldErrors({});
+            setCreateOpen(true);
+          }}
+        >
           Invite Staff
         </Button>
       </div>
@@ -177,27 +198,42 @@ export default function InvitationsPage() {
         }
       >
         <form id="invite-form" onSubmit={handleCreate} className="space-y-4">
-          <ErrorBanner message={createError} />
+          <ErrorBanner message={createError} details={createErrorDetails} />
           <Input
             label="Staff Email"
+            name="email"
             type="email"
             required
             value={form.email}
-            onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
+            onChange={(e) => {
+              setForm((p) => ({ ...p, email: e.target.value }));
+              if (createFieldErrors.email) setCreateFieldErrors((p) => ({ ...p, email: undefined }));
+            }}
             placeholder="colleague@company.com"
+            error={createFieldErrors.email}
           />
           <Select
             label="Role"
+            name="role"
             required
             value={form.role}
-            onChange={(e) => setForm((p) => ({ ...p, role: e.target.value }))}
+            onChange={(e) => {
+              setForm((p) => ({ ...p, role: e.target.value }));
+              if (createFieldErrors.role) setCreateFieldErrors((p) => ({ ...p, role: undefined }));
+            }}
             options={STAFF_ROLES.map((r) => ({ value: r, label: ROLE_LABELS[r] }))}
+            error={createFieldErrors.role}
           />
           <Input
             label="Department (Optional)"
+            name="department"
             value={form.department}
-            onChange={(e) => setForm((p) => ({ ...p, department: e.target.value }))}
+            onChange={(e) => {
+              setForm((p) => ({ ...p, department: e.target.value }));
+              if (createFieldErrors.department) setCreateFieldErrors((p) => ({ ...p, department: undefined }));
+            }}
             placeholder="e.g. Talent Acquisition"
+            error={createFieldErrors.department}
           />
         </form>
       </Modal>

@@ -5,6 +5,7 @@ import { store } from './app/store';
 import { injectStore } from './api/axiosInstance';
 import { setCredentials, clearAuth } from './features/auth/authSlice';
 import App from './App';
+import ErrorBoundary from './components/common/ErrorBoundary';
 import './index.css';
 
 // Inject Redux store into Axios interceptor without circular imports
@@ -19,8 +20,10 @@ injectStore(store, {
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <Provider store={store}>
-      <App />
-    </Provider>
+    <ErrorBoundary>
+      <Provider store={store}>
+        <App />
+      </Provider>
+    </ErrorBoundary>
   </StrictMode>
 );

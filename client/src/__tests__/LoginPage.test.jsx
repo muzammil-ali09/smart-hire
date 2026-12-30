@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import authReducer from '../features/auth/authSlice';
 import uiReducer from '../features/ui/uiSlice';
 import LoginPage from '../pages/auth/LoginPage';
@@ -15,14 +15,22 @@ vi.mock('../api/authApi', () => ({
   },
 }));
 
-const renderLogin = () => {
+function LocationDisplay() {
+  const location = useLocation();
+  return <div data-testid="location-display">{`${location.pathname}${location.search}`}</div>;
+}
+
+const renderLogin = (initialEntries = ['/login']) => {
   const store = configureStore({
     reducer: { auth: authReducer, ui: uiReducer },
   });
   render(
     <Provider store={store}>
-      <MemoryRouter>
-        <LoginPage />
+      <MemoryRouter initialEntries={initialEntries}>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="*" element={<LocationDisplay />} />
+        </Routes>
       </MemoryRouter>
     </Provider>
   );
@@ -84,6 +92,26 @@ describe('LoginPage', () => {
 
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent('Invalid email or password');
+    });
+  });
+
+  it('redirects admin to /staff/dashboard instead of unauthorized /candidate/dashboard', async () => {
+    const user = userEvent.setup();
+    authApi.login.mockResolvedValueOnce({
+      success: true,
+      data: {
+        accessToken: 'admin-jwt-token',
+        user: { id: 'a1', firstName: 'Admin', role: 'admin', email: 'admin@example.com' },
+      },
+    });
+
+    renderLogin([{ pathname: '/login', state: { from: { pathname: '/candidate/dashboard' } } }]);
+    await user.type(screen.getByLabelText(/email address/i), 'admin@example.com');
+    await user.type(screen.getByLabelText(/password/i), 'Password123!');
+    await user.click(screen.getByRole('button', { name: /sign in/i }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('location-display')).toHaveTextContent('/staff/dashboard');
     });
   });
 });

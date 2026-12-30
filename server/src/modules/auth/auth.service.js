@@ -18,8 +18,10 @@ import {
   hashToken,
   generateFamilyId,
 } from '../../services/token.service.js';
+import { logger } from '../../services/logger.service.js';
 import { AppError } from '../../utils/AppError.js';
 import { ERROR_CODES, ROLES, USER_STATUSES } from '../../utils/constants.js';
+import { USER_ERROR_MESSAGES } from '../../utils/userErrorMessages.js';
 import { parsePagination } from '../../utils/pagination.js';
 
 const BCRYPT_COST = 12;
@@ -187,8 +189,9 @@ export async function loginUser({ payload, req }) {
 
 export async function refreshSession({ rawRefreshToken, req }) {
   if (!rawRefreshToken) {
+    logger.warn({ requestId: req?.id, reason: 'missing' }, 'Refresh session failed');
     throw AppError.unauthorized(
-      'Refresh token is missing',
+      USER_ERROR_MESSAGES.REFRESH_TOKEN_INVALID,
       ERROR_CODES.REFRESH_TOKEN_INVALID
     );
   }
@@ -197,8 +200,9 @@ export async function refreshSession({ rawRefreshToken, req }) {
   const stored = await RefreshToken.findOne({ tokenHash: currentHash });
 
   if (!stored) {
+    logger.warn({ requestId: req?.id, reason: 'invalid' }, 'Refresh session failed');
     throw AppError.unauthorized(
-      'Refresh token is invalid',
+      USER_ERROR_MESSAGES.REFRESH_TOKEN_INVALID,
       ERROR_CODES.REFRESH_TOKEN_INVALID
     );
   }
@@ -220,8 +224,16 @@ export async function refreshSession({ rawRefreshToken, req }) {
       });
     }
 
+    logger.warn(
+      {
+        requestId: req?.id,
+        userId: String(stored.userId),
+        reason: stored.revocationReason === 'rotated' ? 'reuse_detected' : 'revoked',
+      },
+      'Refresh session failed'
+    );
     throw AppError.unauthorized(
-      'Refresh token has been revoked. Please sign in again.',
+      USER_ERROR_MESSAGES.REFRESH_TOKEN_INVALID,
       ERROR_CODES.REFRESH_TOKEN_INVALID
     );
   }
@@ -230,8 +242,12 @@ export async function refreshSession({ rawRefreshToken, req }) {
     stored.revokedAt = new Date();
     stored.revocationReason = 'expired';
     await stored.save().catch(() => {});
+    logger.warn(
+      { requestId: req?.id, userId: String(stored.userId), reason: 'expired' },
+      'Refresh session failed'
+    );
     throw AppError.unauthorized(
-      'Refresh token has expired. Please sign in again.',
+      USER_ERROR_MESSAGES.REFRESH_TOKEN_INVALID,
       ERROR_CODES.REFRESH_TOKEN_INVALID
     );
   }
@@ -242,9 +258,13 @@ export async function refreshSession({ rawRefreshToken, req }) {
       { familyId: stored.familyId, revokedAt: null },
       { $set: { revokedAt: new Date(), revocationReason: 'account_status_changed' } }
     );
+    logger.warn(
+      { requestId: req?.id, userId: String(stored.userId), reason: 'account_unavailable' },
+      'Refresh session failed'
+    );
     throw AppError.unauthorized(
-      'Account is unavailable',
-      ERROR_CODES.REFRESH_TOKEN_INVALID
+      USER_ERROR_MESSAGES.ACCOUNT_DISABLED,
+      ERROR_CODES.ACCOUNT_DISABLED
     );
   }
 
@@ -268,8 +288,12 @@ export async function refreshSession({ rawRefreshToken, req }) {
       { familyId: stored.familyId, revokedAt: null },
       { $set: { revokedAt: new Date(), revocationReason: 'reuse_detected' } }
     );
+    logger.warn(
+      { requestId: req?.id, userId: String(stored.userId), reason: 'reuse_detected' },
+      'Refresh session failed'
+    );
     throw AppError.unauthorized(
-      'Refresh token reuse detected. Please sign in again.',
+      USER_ERROR_MESSAGES.REFRESH_TOKEN_INVALID,
       ERROR_CODES.REFRESH_TOKEN_INVALID
     );
   }

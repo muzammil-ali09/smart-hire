@@ -70,7 +70,13 @@ export default function UsersManagementPage() {
       dispatch(showToast({ type: 'success', title: 'Role updated' }));
       load();
     } catch (err) {
-      dispatch(showToast({ type: 'error', title: 'Update failed', message: extractApiError(err).message }));
+      dispatch(
+        showToast({
+          type: 'error',
+          title: 'Update failed',
+          message: extractApiError(err, { action: 'save' }).message,
+        })
+      );
     }
   };
 
@@ -80,7 +86,13 @@ export default function UsersManagementPage() {
       dispatch(showToast({ type: 'success', title: 'Account status updated' }));
       load();
     } catch (err) {
-      dispatch(showToast({ type: 'error', title: 'Update failed', message: extractApiError(err).message }));
+      dispatch(
+        showToast({
+          type: 'error',
+          title: 'Update failed',
+          message: extractApiError(err, { action: 'save' }).message,
+        })
+      );
     }
   };
 

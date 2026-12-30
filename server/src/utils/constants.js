@@ -148,7 +148,7 @@ export const ERROR_CODES = Object.freeze({
 export function isValidTimezone(tz) {
   if (!tz || typeof tz !== 'string') return false;
   try {
-    Intl.DateTimeFormat(undefined, { timeZone: tz });
+    Intl.DateTimeFormat(undefined, { timeZone: GMT });
     return true;
   } catch {
     return false;

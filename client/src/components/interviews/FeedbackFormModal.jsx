@@ -13,6 +13,8 @@ export default function FeedbackFormModal({
   onSubmit,
   loading = false,
   error = '',
+  errorDetails = [],
+  fieldErrors = {},
 }) {
   const [form, setForm] = useState({
     rating: 3,
@@ -66,7 +68,7 @@ export default function FeedbackFormModal({
       }
     >
       <form id="feedback-form" onSubmit={handleSubmit} className="space-y-4">
-        <ErrorBanner message={error} />
+        <ErrorBanner message={error} details={errorDetails} />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Select
@@ -76,6 +78,7 @@ export default function FeedbackFormModal({
             value={form.rating}
             onChange={(e) => setForm((p) => ({ ...p, rating: e.target.value }))}
             options={[1, 2, 3, 4, 5].map((n) => ({ value: n, label: `${n} / 5` }))}
+            error={fieldErrors.rating}
           />
           <Select
             label="Recommendation"
@@ -84,6 +87,7 @@ export default function FeedbackFormModal({
             value={form.recommendation}
             onChange={(e) => setForm((p) => ({ ...p, recommendation: e.target.value }))}
             options={FEEDBACK_RECOMMENDATIONS}
+            error={fieldErrors.recommendation}
           />
           <Select
             label="Technical Score (Optional)"
@@ -92,6 +96,7 @@ export default function FeedbackFormModal({
             value={form.technicalScore}
             onChange={(e) => setForm((p) => ({ ...p, technicalScore: e.target.value }))}
             options={[1, 2, 3, 4, 5].map((n) => ({ value: n, label: `${n} / 5` }))}
+            error={fieldErrors.technicalScore}
           />
           <Select
             label="Communication Score (Optional)"
@@ -100,6 +105,7 @@ export default function FeedbackFormModal({
             value={form.communicationScore}
             onChange={(e) => setForm((p) => ({ ...p, communicationScore: e.target.value }))}
             options={[1, 2, 3, 4, 5].map((n) => ({ value: n, label: `${n} / 5` }))}
+            error={fieldErrors.communicationScore}
           />
         </div>
 
@@ -110,6 +116,7 @@ export default function FeedbackFormModal({
           value={form.strengths}
           onChange={(e) => setForm((p) => ({ ...p, strengths: e.target.value }))}
           placeholder="Key strengths observed during the interview..."
+          error={fieldErrors.strengths}
         />
 
         <Textarea
@@ -119,6 +126,7 @@ export default function FeedbackFormModal({
           value={form.concerns}
           onChange={(e) => setForm((p) => ({ ...p, concerns: e.target.value }))}
           placeholder="Any risks, gaps, or follow-up questions..."
+          error={fieldErrors.concerns}
         />
       </form>
     </Modal>

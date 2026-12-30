@@ -1,13 +1,17 @@
 import bcrypt from 'bcryptjs';
-import { env } from './config/env.js';
-import { connectDB, disconnectDB } from './config/db.js';
-import { logger } from './services/logger.service.js';
-import { User } from './modules/users/user.model.js';
-import { ROLES, USER_STATUSES } from './utils/constants.js';
+import { env } from '../config/env.js';
+import { connectDB, disconnectDB } from '../config/db.js';
+import { logger } from '../services/logger.service.js';
+import { User } from '../modules/users/user.model.js';
+import { ROLES, USER_STATUSES } from '../utils/constants.js';
 
 async function seedAdmin() {
-  const email = "admin@smarthire.example";
-  const password = 12345678;
+  const email = env.SEED_ADMIN_EMAIL?.trim().toLowerCase();
+  const password = env.SEED_ADMIN_PASSWORD?.trim();
+
+  if (!email) {
+    throw new Error('SEED_ADMIN_EMAIL must be set in environment.');
+  }
 
   if (!password || password.length < 12) {
     throw new Error(

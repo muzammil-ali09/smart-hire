@@ -76,7 +76,7 @@ const jobSchema = new mongoose.Schema(
     },
     salaryRange: {
       type: salaryRangeSchema,
-      default: () => ({ min: null, max: null, currency: 'USD', isPublic: false }),
+      default: () => ({ min: null, max: null, currency: 'PKR', isPublic: false }),
     },
     status: {
       type: String,

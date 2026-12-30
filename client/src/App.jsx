@@ -5,6 +5,7 @@ import { bootstrapAuth } from './features/auth/authThunks';
 import { ROLES, STAFF_ROLES } from './utils/constants';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import PublicLayout from './components/layout/PublicLayout';
+import BrowseJobsLayout from './components/layout/BrowseJobsLayout';
 import AuthLayout from './components/layout/AuthLayout';
 import DashboardLayout from './components/layout/DashboardLayout';
 import ToastContainer from './components/common/ToastContainer';
@@ -54,10 +55,14 @@ export default function App() {
         {/* Public Routes */}
         <Route element={<PublicLayout />}>
           <Route path="/" element={<HomePage />} />
-          <Route path="/jobs" element={<JobsBoardPage />} />
-          <Route path="/jobs/:idOrSlug" element={<JobDetailPage />} />
           <Route path="/403" element={<ForbiddenPage />} />
           <Route path="*" element={<NotFoundPage />} />
+        </Route>
+
+        {/* Browse Jobs (DashboardLayout for authenticated users, PublicLayout for guests) */}
+        <Route element={<BrowseJobsLayout />}>
+          <Route path="/jobs" element={<JobsBoardPage />} />
+          <Route path="/jobs/:idOrSlug" element={<JobDetailPage />} />
         </Route>
 
         {/* Auth Routes */}

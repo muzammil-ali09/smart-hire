@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Briefcase } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '../../app/hooks';
+import { selectCurrentUser, selectIsAuthenticated } from '../../features/auth/authSlice';
 import { fetchPublicJobs, setJobFilters, resetJobFilters } from '../../features/jobs/jobsSlice';
 import JobCard from '../../components/jobs/JobCard';
 import JobFilters from '../../components/jobs/JobFilters';
@@ -12,6 +13,9 @@ import ErrorBanner from '../../components/common/ErrorBanner';
 export default function JobsBoardPage() {
   const dispatch = useAppDispatch();
   const { publicList, filters, meta, loading, error } = useAppSelector((state) => state.jobs);
+  const isAuthenticated = useAppSelector(selectIsAuthenticated);
+  const user = useAppSelector(selectCurrentUser);
+  const inDashboard = isAuthenticated && user;
   const [page, setPage] = useState(1);
 
   const loadJobs = useCallback(
@@ -54,7 +58,7 @@ export default function JobsBoardPage() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+    <div className={inDashboard ? 'space-y-6' : 'max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6'}>
       <div>
         <h1 className="text-3xl font-bold text-slate-900">Open Positions</h1>
         <p className="mt-1 text-slate-600">Discover roles that match your skills and apply directly.</p>
